@@ -15,7 +15,7 @@ public class ProductService : IProductService
         _context = context;
     }
 
-    private static readonly string[] ValidLifecycleStatuses = { "Draft", "Active", "Discontinued", "Cancelled" };
+    private static readonly string[] ValidLifecycleStatuses = { "Draft", "Active", "Inactive", "Discontinued" };
 
     public async Task<PagedResult<ProductListResponse>> GetAllAsync(ProductQueryParams queryParams)
     {
@@ -34,24 +34,14 @@ public class ProductService : IProductService
                 (p.BrandName != null && p.BrandName.ToLower().Contains(searchTerm)));
         }
 
-        var statusFilter = !string.IsNullOrWhiteSpace(queryParams.Status)
-            ? queryParams.Status
-            : queryParams.LifecycleStatus;
-
-        if (!string.IsNullOrWhiteSpace(statusFilter))
-            query = query.Where(p => p.LifecycleStatus == statusFilter);
+        if (!string.IsNullOrWhiteSpace(queryParams.LifecycleStatus))
+            query = query.Where(p => p.LifecycleStatus == queryParams.LifecycleStatus);
 
         if (!string.IsNullOrWhiteSpace(queryParams.CategoryCode))
             query = query.Where(p => p.CategoryCode == queryParams.CategoryCode);
 
         if (!string.IsNullOrWhiteSpace(queryParams.ManufacturerCode))
             query = query.Where(p => p.ManufacturerCode == queryParams.ManufacturerCode);
-
-        if (!string.IsNullOrWhiteSpace(queryParams.SupplierCode))
-            query = query.Where(p => p.SupplierCode == queryParams.SupplierCode);
-
-        if (!string.IsNullOrWhiteSpace(queryParams.DosageFormCode))
-            query = query.Where(p => p.DosageFormCode == queryParams.DosageFormCode);
 
         var totalCount = await query.CountAsync();
 
@@ -67,8 +57,6 @@ public class ProductService : IProductService
                     ? query.OrderByDescending(p => p.MrpCurrent) : query.OrderBy(p => p.MrpCurrent),
                 "status" => queryParams.SortDir.ToLower() == "desc"
                     ? query.OrderByDescending(p => p.LifecycleStatus) : query.OrderBy(p => p.LifecycleStatus),
-                "priceeffectivefrom" => queryParams.SortDir.ToLower() == "desc"
-                    ? query.OrderByDescending(p => p.PriceEffectiveFrom) : query.OrderBy(p => p.PriceEffectiveFrom),
                 "updatedon" => queryParams.SortDir.ToLower() == "desc"
                     ? query.OrderByDescending(p => p.UpdatedOn) : query.OrderBy(p => p.UpdatedOn),
                 _ => query.OrderByDescending(p => p.CreatedOn)
@@ -153,9 +141,10 @@ public class ProductService : IProductService
     public async Task<ProductDetailResponse> CreateAsync(CreateProductRequest request, string createdBy)
     {
         var normalizedCode = request.HontisProductCode.ToUpper().Trim();
-        var skuPriceCode = request.SkuPriceCode?.Trim();
+        var skuPriceCode = request.SkuPriceCode?.Trim() ?? string.Empty;
+
         if (string.IsNullOrWhiteSpace(skuPriceCode))
-            skuPriceCode = GenerateSkuPriceCode();
+            throw new InvalidOperationException("SKU Product Price Code is required.");
         if (skuPriceCode.Length > 60)
             throw new InvalidOperationException("SKU Product Price Code must be 60 characters or fewer.");
 
@@ -173,14 +162,14 @@ public class ProductService : IProductService
             HontisProductCode = normalizedCode,
             ProductName = request.ProductName.Trim(),
             BrandName = request.BrandName?.Trim(),
-            DosageFormCode = request.DosageFormCode?.Trim(),
-            CategoryCode = request.CategoryCode?.Trim(),
-            ManufacturerCode = request.ManufacturerCode?.Trim(),
-            SupplierCode = request.SupplierCode?.Trim(),
-            PrimaryMoleculeCode = request.PrimaryMoleculeCode?.Trim(),
-            SalesTaxTypeCode = request.SalesTaxTypeCode?.Trim(),
+            DosageFormCode = request.DosageFormCode,
+            CategoryCode = request.CategoryCode,
+            ManufacturerCode = request.ManufacturerCode,
+            SupplierCode = request.SupplierCode,
+            PrimaryMoleculeCode = request.PrimaryMoleculeCode,
+            SalesTaxTypeCode = request.SalesTaxTypeCode,
             SalesTaxValue = request.SalesTaxValue,
-            AdvIncomeTaxTypeCode = request.AdvIncomeTaxTypeCode?.Trim(),
+            AdvIncomeTaxTypeCode = request.AdvIncomeTaxTypeCode,
             AdvIncomeTaxValue = request.AdvIncomeTaxValue,
             MrpCurrent = request.MrpCurrent,
             TradePriceCurrent = request.TradePriceCurrent,
@@ -204,7 +193,22 @@ public class ProductService : IProductService
             { "PRODUCT", request.ProductPriceCurrent }
         };
 
-        await AddPriceHistoryRows(normalizedCode, skuPriceCode, effectiveFrom, priceMap, createdBy, "Initial");
+        foreach (var (priceType, priceValue) in priceMap)
+        {
+            await _context.ProductPriceHistory.AddAsync(new ProductPriceHistory
+            {
+                HontisProductCode = normalizedCode,
+                PriceTypeCode = priceType,
+                PriceValue = priceValue,
+                Currency = "PKR",
+                EffectiveFrom = effectiveFrom,
+                SkuPriceCode = skuPriceCode,
+                Source = "Initial",
+                Notes = "Initial price set at product creation",
+                CreatedBy = createdBy,
+                CreatedOn = DateTime.UtcNow
+            });
+        }
 
         await _context.SaveChangesAsync();
         return (await GetByIdAsync(product.ProductId))!;
@@ -228,14 +232,14 @@ public class ProductService : IProductService
         product.HontisProductCode = normalizedCode;
         product.ProductName = request.ProductName.Trim();
         product.BrandName = request.BrandName?.Trim();
-        product.DosageFormCode = request.DosageFormCode?.Trim();
-        product.CategoryCode = request.CategoryCode?.Trim();
-        product.ManufacturerCode = request.ManufacturerCode?.Trim();
-        product.SupplierCode = request.SupplierCode?.Trim();
-        product.PrimaryMoleculeCode = request.PrimaryMoleculeCode?.Trim();
-        product.SalesTaxTypeCode = request.SalesTaxTypeCode?.Trim();
+        product.DosageFormCode = request.DosageFormCode;
+        product.CategoryCode = request.CategoryCode;
+        product.ManufacturerCode = request.ManufacturerCode;
+        product.SupplierCode = request.SupplierCode;
+        product.PrimaryMoleculeCode = request.PrimaryMoleculeCode;
+        product.SalesTaxTypeCode = request.SalesTaxTypeCode;
         product.SalesTaxValue = request.SalesTaxValue;
-        product.AdvIncomeTaxTypeCode = request.AdvIncomeTaxTypeCode?.Trim();
+        product.AdvIncomeTaxTypeCode = request.AdvIncomeTaxTypeCode;
         product.AdvIncomeTaxValue = request.AdvIncomeTaxValue;
         product.MrpCurrent = request.MrpCurrent;
         product.TradePriceCurrent = request.TradePriceCurrent;
@@ -243,34 +247,8 @@ public class ProductService : IProductService
         product.ProductPriceCurrent = request.ProductPriceCurrent;
         product.PriceEffectiveFrom = request.PriceEffectiveFrom;
         product.LifecycleStatus = request.LifecycleStatus;
-
-        var pricesChanged =
-            product.MrpCurrent != request.MrpCurrent ||
-            product.TradePriceCurrent != request.TradePriceCurrent ||
-            product.DistributionPriceCurrent != request.DistributionPriceCurrent ||
-            product.ProductPriceCurrent != request.ProductPriceCurrent ||
-            product.PriceEffectiveFrom != request.PriceEffectiveFrom;
-
         product.UpdatedBy = updatedBy;
         product.UpdatedOn = DateTime.UtcNow;
-
-        if (pricesChanged)
-        {
-            var newSkuPriceCode = GenerateSkuPriceCode();
-            var effectiveFrom = request.PriceEffectiveFrom ?? DateTime.UtcNow;
-            await CloseActivePriceRows(product.HontisProductCode, effectiveFrom.AddDays(-1));
-
-            var priceMap = new Dictionary<string, decimal>
-            {
-                { "MRP", request.MrpCurrent },
-                { "TRADE", request.TradePriceCurrent },
-                { "DISTRIBUTION", request.DistributionPriceCurrent },
-                { "PRODUCT", request.ProductPriceCurrent }
-            };
-
-            await AddPriceHistoryRows(product.HontisProductCode, newSkuPriceCode, effectiveFrom, priceMap, updatedBy, "Update");
-            product.CurrentSkuPriceCode = newSkuPriceCode;
-        }
 
         await _context.SaveChangesAsync();
         return (await GetByIdAsync(product.ProductId))!;
@@ -295,7 +273,7 @@ public class ProductService : IProductService
         var product = await _context.Products.FirstOrDefaultAsync(p => p.ProductId == productId);
         if (product == null) return false;
 
-        product.LifecycleStatus = "Cancelled";
+        product.LifecycleStatus = "Discontinued";
         product.UpdatedBy = updatedBy;
         product.UpdatedOn = DateTime.UtcNow;
         await _context.SaveChangesAsync();
@@ -330,9 +308,10 @@ public class ProductService : IProductService
 
     public async Task<ChangePricesResponse> ChangePricesAsync(string hontisProductCode, ChangePricesRequest request, string updatedBy)
     {
-        var skuPriceCode = request.SkuPriceCode?.Trim();
+        var skuPriceCode = request.SkuPriceCode?.Trim() ?? string.Empty;
+
         if (string.IsNullOrWhiteSpace(skuPriceCode))
-            skuPriceCode = GenerateSkuPriceCode();
+            throw new InvalidOperationException("SKU Product Price Code is required.");
         if (skuPriceCode.Length > 60)
             throw new InvalidOperationException("SKU Product Price Code must be 60 characters or fewer.");
         if (request.Mrp < 0 || request.TradePrice < 0 || request.DistributionPrice < 0 || request.ProductPrice < 0)
@@ -355,7 +334,12 @@ public class ProductService : IProductService
                 "SKU Product Price Code already exists for this product. Please enter the latest manufacturer code.");
 
         var closingDate = request.EffectiveFrom.AddDays(-1);
-        await CloseActivePriceRows(hontisProductCode, closingDate);
+        var activeRows = await _context.ProductPriceHistory
+            .Where(h => h.HontisProductCode == hontisProductCode && h.EffectiveTo == null)
+            .ToListAsync();
+
+        foreach (var row in activeRows)
+            row.EffectiveTo = closingDate;
 
         var priceMap = new Dictionary<string, decimal>
         {
@@ -363,16 +347,22 @@ public class ProductService : IProductService
             { "DISTRIBUTION", request.DistributionPrice }, { "PRODUCT", request.ProductPrice }
         };
 
-        await AddPriceHistoryRows(
-            hontisProductCode,
-            skuPriceCode,
-            request.EffectiveFrom,
-            priceMap,
-            updatedBy,
-            request.Source,
-            request.Notes,
-            request.Currency ?? "PKR"
-        );
+        foreach (var (priceType, priceValue) in priceMap)
+        {
+            await _context.ProductPriceHistory.AddAsync(new ProductPriceHistory
+            {
+                HontisProductCode = hontisProductCode,
+                PriceTypeCode = priceType,
+                PriceValue = priceValue,
+                Currency = request.Currency ?? "PKR",
+                EffectiveFrom = request.EffectiveFrom,
+                SkuPriceCode = skuPriceCode,
+                Source = request.Source,
+                Notes = request.Notes,
+                CreatedBy = updatedBy,
+                CreatedOn = DateTime.UtcNow
+            });
+        }
 
         product.MrpCurrent = request.Mrp;
         product.TradePriceCurrent = request.TradePrice;
@@ -439,48 +429,4 @@ public class ProductService : IProductService
             })
             .FirstOrDefaultAsync();
     }
-
-    private static string GenerateSkuPriceCode()
-    {
-        return $"AUTO-{DateTime.UtcNow:yyyyMMddHHmmss}";
-    }
-
-    private async Task AddPriceHistoryRows(
-        string hontisProductCode,
-        string skuPriceCode,
-        DateTime effectiveFrom,
-        Dictionary<string, decimal> priceMap,
-        string? createdBy,
-        string? source,
-        string? notes = null,
-        string currency = "PKR")
-    {
-        foreach (var (priceType, priceValue) in priceMap)
-        {
-            await _context.ProductPriceHistory.AddAsync(new ProductPriceHistory
-            {
-                HontisProductCode = hontisProductCode,
-                PriceTypeCode = priceType,
-                PriceValue = priceValue,
-                Currency = currency,
-                EffectiveFrom = effectiveFrom,
-                SkuPriceCode = skuPriceCode,
-                Source = source,
-                Notes = notes,
-                CreatedBy = createdBy,
-                CreatedOn = DateTime.UtcNow
-            });
-        }
-    }
-
-    private async Task CloseActivePriceRows(string hontisProductCode, DateTime closingDate)
-    {
-        var activeRows = await _context.ProductPriceHistory
-            .Where(h => h.HontisProductCode == hontisProductCode && h.EffectiveTo == null)
-            .ToListAsync();
-
-        foreach (var row in activeRows)
-            row.EffectiveTo = closingDate;
-    }
 }
-

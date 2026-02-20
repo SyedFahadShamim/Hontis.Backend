@@ -23,6 +23,15 @@ public class ApplicationDbContext : DbContext
     public DbSet<TaxType> TaxTypes { get; set; }
     public DbSet<ProductMaster> Products { get; set; }
     public DbSet<ProductPriceHistory> ProductPriceHistory { get; set; }
+    public DbSet<Speciality> Specialities { get; set; }
+    public DbSet<DoctorStatus> DoctorStatuses { get; set; }
+    public DbSet<GeoRegion> GeoRegions { get; set; }
+    public DbSet<GeoCity> GeoCities { get; set; }
+    public DbSet<GeoBrick> GeoBricks { get; set; }
+    public DbSet<DoctorMaster> Doctors { get; set; }
+    public DbSet<EmailAccount> EmailAccounts { get; set; }
+    public DbSet<EmailDraft> EmailDrafts { get; set; }
+    public DbSet<EmailSentLog> EmailSentLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -257,7 +266,6 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.ProductPriceCurrent).HasColumnType("decimal(18,4)").HasDefaultValue(0m);
             entity.Property(e => e.LifecycleStatus).IsRequired().HasMaxLength(30).HasDefaultValue("Draft");
             entity.Property(e => e.CurrentSkuPriceCode).HasMaxLength(60);
-            entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
             entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
@@ -317,7 +325,6 @@ public class ApplicationDbContext : DbContext
             entity.Property(e => e.SkuPriceCode).IsRequired().HasMaxLength(60);
             entity.Property(e => e.Source).HasMaxLength(50);
             entity.Property(e => e.Notes).HasMaxLength(500);
-            entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
             entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
 
@@ -326,6 +333,196 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(e => e.HontisProductCode)
                 .HasPrincipalKey(e => e.HontisProductCode)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Speciality>(entity =>
+        {
+            entity.ToTable("Speciality");
+            entity.HasKey(e => e.SpecialityId);
+            entity.HasIndex(e => e.SpecialityCode).IsUnique();
+            entity.Property(e => e.SpecialityCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.SpecialityName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<DoctorStatus>(entity =>
+        {
+            entity.ToTable("DoctorStatus");
+            entity.HasKey(e => e.DoctorStatusId);
+            entity.HasIndex(e => e.DoctorStatusCode).IsUnique();
+            entity.Property(e => e.DoctorStatusCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.DoctorStatusName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<GeoRegion>(entity =>
+        {
+            entity.ToTable("GeoRegion");
+            entity.HasKey(e => e.RegionId);
+            entity.HasIndex(e => e.RegionCode).IsUnique();
+            entity.Property(e => e.RegionCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.RegionName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.Country).HasMaxLength(100);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+
+            entity.HasMany(e => e.Cities)
+                .WithOne(e => e.Region)
+                .HasForeignKey(e => e.RegionCode)
+                .HasPrincipalKey(e => e.RegionCode)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<GeoCity>(entity =>
+        {
+            entity.ToTable("GeoCity");
+            entity.HasKey(e => e.CityId);
+            entity.HasIndex(e => e.CityCode).IsUnique();
+            entity.Property(e => e.CityCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.CityName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.RegionCode).HasMaxLength(50);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+
+            entity.HasMany(e => e.Bricks)
+                .WithOne(e => e.City)
+                .HasForeignKey(e => e.CityCode)
+                .HasPrincipalKey(e => e.CityCode)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<GeoBrick>(entity =>
+        {
+            entity.ToTable("GeoBrick");
+            entity.HasKey(e => e.BrickId);
+            entity.HasIndex(e => e.BrickCode).IsUnique();
+            entity.Property(e => e.BrickCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.BrickName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.CityCode).HasMaxLength(50);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+
+            entity.HasOne(e => e.City)
+                .WithMany(e => e.Bricks)
+                .HasForeignKey(e => e.CityCode)
+                .HasPrincipalKey(e => e.CityCode)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<EmailAccount>(entity =>
+        {
+            entity.ToTable("EmailAccounts");
+            entity.HasKey(e => e.EmailAccountId);
+            entity.Property(e => e.AccountName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.EmailAddress).IsRequired().HasMaxLength(255);
+            entity.Property(e => e.DisplayName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.ImapHost).IsRequired().HasMaxLength(255);
+            entity.Property(e => e.ImapPort).IsRequired().HasDefaultValue(993);
+            entity.Property(e => e.ImapUseSsl).IsRequired().HasDefaultValue(true);
+            entity.Property(e => e.SmtpHost).IsRequired().HasMaxLength(255);
+            entity.Property(e => e.SmtpPort).IsRequired().HasDefaultValue(465);
+            entity.Property(e => e.SmtpUseSsl).IsRequired().HasDefaultValue(true);
+            entity.Property(e => e.EncryptedPassword).IsRequired();
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<EmailDraft>(entity =>
+        {
+            entity.ToTable("EmailDrafts");
+            entity.HasKey(e => e.EmailDraftId);
+            entity.Property(e => e.ToRecipients).IsRequired().HasColumnType("nvarchar(max)");
+            entity.Property(e => e.CcRecipients).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.BccRecipients).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.Subject).IsRequired().HasMaxLength(998);
+            entity.Property(e => e.BodyHtml).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.InReplyToMessageId).HasMaxLength(500);
+            entity.Property(e => e.ForwardOfMessageId).HasMaxLength(500);
+            entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.OwnedByUser)
+                .WithMany()
+                .HasForeignKey(e => e.OwnedByUserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<EmailSentLog>(entity =>
+        {
+            entity.ToTable("EmailSentLogs");
+            entity.HasKey(e => e.EmailSentLogId);
+            entity.Property(e => e.ToRecipients).IsRequired().HasColumnType("nvarchar(max)");
+            entity.Property(e => e.CcRecipients).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.BccRecipients).HasColumnType("nvarchar(max)");
+            entity.Property(e => e.Subject).IsRequired().HasMaxLength(998);
+            entity.Property(e => e.DeliveryStatus).IsRequired().HasMaxLength(30).HasDefaultValue("Sent");
+            entity.Property(e => e.ErrorMessage).HasMaxLength(2000);
+            entity.Property(e => e.SentOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+
+            entity.HasOne(e => e.SentByUser)
+                .WithMany()
+                .HasForeignKey(e => e.SentByUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<DoctorMaster>(entity =>
+        {
+            entity.ToTable("DoctorMaster");
+            entity.HasKey(e => e.DoctorId);
+            entity.HasIndex(e => e.DoctorCode).IsUnique();
+            entity.Property(e => e.DoctorCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.DoctorName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.SpecialityCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.DoctorStatusCode).IsRequired().HasMaxLength(50);
+            entity.Property(e => e.PrimaryCityCode).HasMaxLength(50);
+            entity.Property(e => e.Phone).HasMaxLength(50);
+            entity.Property(e => e.Email).HasMaxLength(200);
+            entity.Property(e => e.FirstContactBy).HasMaxLength(100);
+            entity.Property(e => e.Notes).HasMaxLength(2000);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+
+            entity.HasOne(e => e.Speciality)
+                .WithMany()
+                .HasForeignKey(e => e.SpecialityCode)
+                .HasPrincipalKey(e => e.SpecialityCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.DoctorStatus)
+                .WithMany()
+                .HasForeignKey(e => e.DoctorStatusCode)
+                .HasPrincipalKey(e => e.DoctorStatusCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.PrimaryCity)
+                .WithMany()
+                .HasForeignKey(e => e.PrimaryCityCode)
+                .HasPrincipalKey(e => e.CityCode)
+                .OnDelete(DeleteBehavior.SetNull);
         });
     }
 }

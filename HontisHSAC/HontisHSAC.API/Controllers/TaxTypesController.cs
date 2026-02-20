@@ -24,5 +24,3 @@ public class TaxTypesController : ControllerBase
         return Ok(result);
     }
 }
-
-

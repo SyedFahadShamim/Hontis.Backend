@@ -24,5 +24,3 @@ public class MoleculesController : ControllerBase
         return Ok(result);
     }
 }
-
-

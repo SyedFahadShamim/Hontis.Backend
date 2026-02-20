@@ -16,5 +16,3 @@ public interface IProductService
     Task<List<PriceHistoryResponse>> GetPriceHistoryAsync(string hontisProductCode);
     Task<CurrentPricesResponse?> GetCurrentPricesAsync(string hontisProductCode);
 }
-
-

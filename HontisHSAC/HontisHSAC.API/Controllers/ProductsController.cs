@@ -101,7 +101,7 @@ public class ProductsController : ControllerBase
         if (!result)
             return NotFound();
 
-        return Ok(new { message = "Product cancelled successfully" });
+        return Ok(new { message = "Product deleted successfully" });
     }
 
     [HttpPost("{hontisProductCode}/change-prices")]
@@ -140,4 +140,3 @@ public class ProductsController : ControllerBase
         return Ok(result);
     }
 }
-

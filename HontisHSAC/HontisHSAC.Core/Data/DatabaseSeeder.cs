@@ -30,7 +30,9 @@ public class DatabaseSeeder
 
             if (await _context.Permissions.AnyAsync())
             {
-                _logger.LogInformation("Database already seeded");
+                _logger.LogInformation("Database already seeded, checking for missing permissions...");
+                await SeedMissingPermissions();
+                await SeedDoctorLookups();
                 return;
             }
 
@@ -46,6 +48,8 @@ public class DatabaseSeeder
             await SeedMolecules();
             await SeedTaxTypes();
             await SeedProducts();
+            await SeedDoctorLookups();
+            await SeedEmailAccounts();
 
             _logger.LogInformation("Database seeding completed successfully");
         }
@@ -53,6 +57,58 @@ public class DatabaseSeeder
         {
             _logger.LogError(ex, "An error occurred while seeding the database");
             throw;
+        }
+    }
+
+    private async Task SeedMissingPermissions()
+    {
+        var newPermissions = new List<AppPermission>
+        {
+            new AppPermission { PermissionCode = "MASTER_DOCTOR_VIEW", PermissionName = "View Doctors", ModuleName = "Master Data", Description = "View doctor master data" },
+            new AppPermission { PermissionCode = "MASTER_DOCTOR_EDIT", PermissionName = "Edit Doctors", ModuleName = "Master Data", Description = "Create, update, and manage doctor master data" },
+            new AppPermission { PermissionCode = "EMAIL_ACCESS", PermissionName = "Email Access", ModuleName = "Email", Description = "Access the webmail client to send and receive emails" }
+        };
+
+        foreach (var permission in newPermissions)
+        {
+            var exists = await _context.Permissions
+                .AnyAsync(p => p.PermissionCode == permission.PermissionCode);
+            if (!exists)
+            {
+                await _context.Permissions.AddAsync(permission);
+                _logger.LogInformation($"Added missing permission: {permission.PermissionCode}");
+            }
+        }
+
+        await _context.SaveChangesAsync();
+
+        var adminRole = await _context.Roles
+            .Include(r => r.RolePermissions)
+            .FirstOrDefaultAsync(r => r.RoleCode == "ADMIN");
+
+        if (adminRole != null)
+        {
+            foreach (var permission in newPermissions)
+            {
+                var perm = await _context.Permissions
+                    .FirstOrDefaultAsync(p => p.PermissionCode == permission.PermissionCode);
+                if (perm != null)
+                {
+                    var alreadyAssigned = adminRole.RolePermissions
+                        .Any(rp => rp.PermissionId == perm.PermissionId);
+                    if (!alreadyAssigned)
+                    {
+                        await _context.RolePermissions.AddAsync(new AppRolePermission
+                        {
+                            RoleId = adminRole.RoleId,
+                            PermissionId = perm.PermissionId,
+                            GrantedBy = "system"
+                        });
+                    }
+                }
+            }
+
+            await _context.SaveChangesAsync();
         }
     }
 
@@ -87,7 +143,11 @@ public class DatabaseSeeder
             new AppPermission { PermissionCode = "MASTER_SUPPLIER_EDIT", PermissionName = "Edit Suppliers", ModuleName = "Master Data", Description = "Create, update, and manage supplier master data" },
 
             new AppPermission { PermissionCode = "MASTER_DOSAGEFORM_VIEW", PermissionName = "View Dosage Forms", ModuleName = "Master Data", Description = "View dosage form master data" },
-            new AppPermission { PermissionCode = "MASTER_DOSAGEFORM_EDIT", PermissionName = "Edit Dosage Forms", ModuleName = "Master Data", Description = "Create, update, and manage dosage form master data" }
+            new AppPermission { PermissionCode = "MASTER_DOSAGEFORM_EDIT", PermissionName = "Edit Dosage Forms", ModuleName = "Master Data", Description = "Create, update, and manage dosage form master data" },
+
+            new AppPermission { PermissionCode = "MASTER_DOCTOR_VIEW", PermissionName = "View Doctors", ModuleName = "Master Data", Description = "View doctor master data" },
+            new AppPermission { PermissionCode = "MASTER_DOCTOR_EDIT", PermissionName = "Edit Doctors", ModuleName = "Master Data", Description = "Create, update, and manage doctor master data" },
+            new AppPermission { PermissionCode = "EMAIL_ACCESS", PermissionName = "Email Access", ModuleName = "Email", Description = "Access the webmail client to send and receive emails" }
         };
 
         await _context.Permissions.AddRangeAsync(permissions);
@@ -476,6 +536,112 @@ public class DatabaseSeeder
         await _context.SaveChangesAsync();
 
         _logger.LogInformation($"Seeded {products.Count} products with {priceHistoryRows.Count} price history rows");
+    }
+
+    private async Task SeedDoctorLookups()
+    {
+        if (!await _context.Specialities.AnyAsync())
+        {
+            var specialities = new List<Speciality>
+            {
+                new Speciality { SpecialityCode = "SP-CARDIO", SpecialityName = "Cardiologist", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new Speciality { SpecialityCode = "SP-DERM", SpecialityName = "Dermatologist", Status = "Active", SortOrder = 2, CreatedBy = "system" },
+                new Speciality { SpecialityCode = "SP-ENDO", SpecialityName = "Endocrinologist", Status = "Active", SortOrder = 3, CreatedBy = "system" },
+                new Speciality { SpecialityCode = "SP-GASTRO", SpecialityName = "Gastroenterologist", Status = "Active", SortOrder = 4, CreatedBy = "system" },
+                new Speciality { SpecialityCode = "SP-GP", SpecialityName = "General Practitioner", Status = "Active", SortOrder = 5, CreatedBy = "system" },
+                new Speciality { SpecialityCode = "SP-NEURO", SpecialityName = "Neurologist", Status = "Active", SortOrder = 6, CreatedBy = "system" },
+                new Speciality { SpecialityCode = "SP-ORTHO", SpecialityName = "Orthopedic Surgeon", Status = "Active", SortOrder = 7, CreatedBy = "system" },
+                new Speciality { SpecialityCode = "SP-PULMO", SpecialityName = "Pulmonologist", Status = "Active", SortOrder = 8, CreatedBy = "system" }
+            };
+            await _context.Specialities.AddRangeAsync(specialities);
+            await _context.SaveChangesAsync();
+            _logger.LogInformation($"Seeded {specialities.Count} specialities");
+        }
+
+        if (!await _context.DoctorStatuses.AnyAsync())
+        {
+            var doctorStatuses = new List<DoctorStatus>
+            {
+                new DoctorStatus { DoctorStatusCode = "DS-PROSPECT", DoctorStatusName = "Prospect", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new DoctorStatus { DoctorStatusCode = "DS-ACTIVE", DoctorStatusName = "Active", Status = "Active", SortOrder = 2, CreatedBy = "system" },
+                new DoctorStatus { DoctorStatusCode = "DS-INACTIVE", DoctorStatusName = "Inactive", Status = "Active", SortOrder = 3, CreatedBy = "system" },
+                new DoctorStatus { DoctorStatusCode = "DS-BLOCKED", DoctorStatusName = "Blocked", Status = "Active", SortOrder = 4, CreatedBy = "system" }
+            };
+            await _context.DoctorStatuses.AddRangeAsync(doctorStatuses);
+            await _context.SaveChangesAsync();
+            _logger.LogInformation($"Seeded {doctorStatuses.Count} doctor statuses");
+        }
+
+        if (!await _context.GeoRegions.AnyAsync())
+        {
+            var regions = new List<GeoRegion>
+            {
+                new GeoRegion { RegionCode = "REG-CENTRAL", RegionName = "Central Punjab", Country = "Pakistan", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new GeoRegion { RegionCode = "REG-NORTH", RegionName = "North Punjab", Country = "Pakistan", Status = "Active", SortOrder = 2, CreatedBy = "system" },
+                new GeoRegion { RegionCode = "REG-SINDH", RegionName = "Sindh", Country = "Pakistan", Status = "Active", SortOrder = 3, CreatedBy = "system" },
+                new GeoRegion { RegionCode = "REG-KPK", RegionName = "KPK", Country = "Pakistan", Status = "Active", SortOrder = 4, CreatedBy = "system" }
+            };
+            await _context.GeoRegions.AddRangeAsync(regions);
+            await _context.SaveChangesAsync();
+            _logger.LogInformation($"Seeded {regions.Count} geo regions");
+        }
+
+        if (!await _context.GeoCities.AnyAsync())
+        {
+            var cities = new List<GeoCity>
+            {
+                new GeoCity { CityCode = "CITY-LHR", CityName = "Lahore", RegionCode = "REG-CENTRAL", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new GeoCity { CityCode = "CITY-FSD", CityName = "Faisalabad", RegionCode = "REG-CENTRAL", Status = "Active", SortOrder = 2, CreatedBy = "system" },
+                new GeoCity { CityCode = "CITY-ISB", CityName = "Islamabad", RegionCode = "REG-NORTH", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new GeoCity { CityCode = "CITY-RWP", CityName = "Rawalpindi", RegionCode = "REG-NORTH", Status = "Active", SortOrder = 2, CreatedBy = "system" },
+                new GeoCity { CityCode = "CITY-KHI", CityName = "Karachi", RegionCode = "REG-SINDH", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new GeoCity { CityCode = "CITY-HYD", CityName = "Hyderabad", RegionCode = "REG-SINDH", Status = "Active", SortOrder = 2, CreatedBy = "system" },
+                new GeoCity { CityCode = "CITY-PES", CityName = "Peshawar", RegionCode = "REG-KPK", Status = "Active", SortOrder = 1, CreatedBy = "system" }
+            };
+            await _context.GeoCities.AddRangeAsync(cities);
+            await _context.SaveChangesAsync();
+            _logger.LogInformation($"Seeded {cities.Count} geo cities");
+        }
+
+        if (!await _context.GeoBricks.AnyAsync())
+        {
+            var bricks = new List<GeoBrick>
+            {
+                new GeoBrick { BrickCode = "BRK-LHR-GULB", BrickName = "Gulberg", CityCode = "CITY-LHR", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new GeoBrick { BrickCode = "BRK-LHR-DHA", BrickName = "DHA Lahore", CityCode = "CITY-LHR", Status = "Active", SortOrder = 2, CreatedBy = "system" },
+                new GeoBrick { BrickCode = "BRK-ISB-F7", BrickName = "F-7 Islamabad", CityCode = "CITY-ISB", Status = "Active", SortOrder = 1, CreatedBy = "system" },
+                new GeoBrick { BrickCode = "BRK-KHI-CLIF", BrickName = "Clifton", CityCode = "CITY-KHI", Status = "Active", SortOrder = 1, CreatedBy = "system" }
+            };
+            await _context.GeoBricks.AddRangeAsync(bricks);
+            await _context.SaveChangesAsync();
+            _logger.LogInformation($"Seeded {bricks.Count} geo bricks");
+        }
+    }
+
+    private async Task SeedEmailAccounts()
+    {
+        if (await _context.EmailAccounts.AnyAsync())
+            return;
+
+        var account = new EmailAccount
+        {
+            AccountName = "GoDaddy Office 365",
+            EmailAddress = "noreply@hontis.com",
+            DisplayName = "Hontis HSAC",
+            ImapHost = "imap.secureserver.net",
+            ImapPort = 993,
+            ImapUseSsl = true,
+            SmtpHost = "smtpout.secureserver.net",
+            SmtpPort = 465,
+            SmtpUseSsl = true,
+            EncryptedPassword = string.Empty,
+            Status = "Active",
+            CreatedBy = "system"
+        };
+
+        await _context.EmailAccounts.AddAsync(account);
+        await _context.SaveChangesAsync();
+        _logger.LogInformation("Seeded default email account");
     }
 
     public static async Task Initialize(IServiceProvider serviceProvider)

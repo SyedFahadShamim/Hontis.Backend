@@ -40,5 +40,3 @@ public class ProductMaster : TEntity
     public TaxType? SalesTaxType { get; set; }
     public TaxType? AdvIncomeTaxType { get; set; }
 }
-
-

@@ -75,7 +75,7 @@ public class CreateProductRequest
     public decimal ProductPriceCurrent { get; set; }
     public DateTime? PriceEffectiveFrom { get; set; }
     public string LifecycleStatus { get; set; } = "Draft";
-    public string? SkuPriceCode { get; set; }
+    public string SkuPriceCode { get; set; } = string.Empty;
 }
 
 public class UpdateProductRequest
@@ -161,14 +161,11 @@ public class PriceHistoryResponse
 public class ProductQueryParams
 {
     public string? Search { get; set; }
-    public string? Status { get; set; }
     public string? LifecycleStatus { get; set; }
     public string? CategoryCode { get; set; }
     public string? ManufacturerCode { get; set; }
-    public string? SupplierCode { get; set; }
-    public string? DosageFormCode { get; set; }
     public int Page { get; set; } = 1;
-    public int PageSize { get; set; } = 25;
+    public int PageSize { get; set; } = 10;
     public string? SortBy { get; set; }
     public string SortDir { get; set; } = "asc";
 }
@@ -188,4 +185,3 @@ public class TaxTypeListResponse
     public string TaxTypeName { get; set; } = string.Empty;
     public string Status { get; set; } = string.Empty;
 }
-

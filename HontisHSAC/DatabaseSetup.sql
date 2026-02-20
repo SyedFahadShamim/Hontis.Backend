@@ -17,8 +17,6 @@ GO
 -- ============================================
 -- Drop existing tables if they exist
 -- ============================================
-IF OBJECT_ID('dbo.ProductPriceHistory', 'U') IS NOT NULL DROP TABLE dbo.ProductPriceHistory;
-IF OBJECT_ID('dbo.ProductMaster', 'U') IS NOT NULL DROP TABLE dbo.ProductMaster;
 IF OBJECT_ID('dbo.SecurityAuditLogs', 'U') IS NOT NULL DROP TABLE dbo.SecurityAuditLogs;
 IF OBJECT_ID('dbo.AppRolePermissions', 'U') IS NOT NULL DROP TABLE dbo.AppRolePermissions;
 IF OBJECT_ID('dbo.AppUserRoles', 'U') IS NOT NULL DROP TABLE dbo.AppUserRoles;
@@ -29,6 +27,8 @@ IF OBJECT_ID('dbo.ProductCategories', 'U') IS NOT NULL DROP TABLE dbo.ProductCat
 IF OBJECT_ID('dbo.Manufacturers', 'U') IS NOT NULL DROP TABLE dbo.Manufacturers;
 IF OBJECT_ID('dbo.Suppliers', 'U') IS NOT NULL DROP TABLE dbo.Suppliers;
 IF OBJECT_ID('dbo.DosageForms', 'U') IS NOT NULL DROP TABLE dbo.DosageForms;
+IF OBJECT_ID('dbo.ProductPriceHistory', 'U') IS NOT NULL DROP TABLE dbo.ProductPriceHistory;
+IF OBJECT_ID('dbo.ProductMaster', 'U') IS NOT NULL DROP TABLE dbo.ProductMaster;
 IF OBJECT_ID('dbo.Molecules', 'U') IS NOT NULL DROP TABLE dbo.Molecules;
 IF OBJECT_ID('dbo.TaxTypes', 'U') IS NOT NULL DROP TABLE dbo.TaxTypes;
 GO
@@ -73,9 +73,7 @@ CREATE TABLE dbo.AppPermissions (
     PermissionCode NVARCHAR(50) NOT NULL UNIQUE,
     PermissionName NVARCHAR(100) NOT NULL,
     ModuleName NVARCHAR(100) NOT NULL,
-    Description NVARCHAR(500) NULL,
-    IsActive BIT NOT NULL DEFAULT 1,
-    CreatedOn DATETIME2 NOT NULL DEFAULT GETUTCDATE()
+    Description NVARCHAR(500) NULL
 );
 GO
 
@@ -86,7 +84,6 @@ CREATE TABLE dbo.AppUserRoles (
     RoleId INT NOT NULL,
     AssignedOn DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
     AssignedBy NVARCHAR(100) NOT NULL DEFAULT 'system',
-    IsActive BIT NOT NULL DEFAULT 1,
     CONSTRAINT FK_AppUserRoles_Users FOREIGN KEY (UserId) REFERENCES dbo.AppUsers(UserId) ON DELETE CASCADE,
     CONSTRAINT FK_AppUserRoles_Roles FOREIGN KEY (RoleId) REFERENCES dbo.AppRoles(RoleId) ON DELETE CASCADE,
     CONSTRAINT UQ_AppUserRoles_UserRole UNIQUE (UserId, RoleId)
@@ -100,7 +97,6 @@ CREATE TABLE dbo.AppRolePermissions (
     PermissionId INT NOT NULL,
     GrantedOn DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
     GrantedBy NVARCHAR(100) NOT NULL DEFAULT 'system',
-    IsActive BIT NOT NULL DEFAULT 1,
     CONSTRAINT FK_AppRolePermissions_Roles FOREIGN KEY (RoleId) REFERENCES dbo.AppRoles(RoleId) ON DELETE CASCADE,
     CONSTRAINT FK_AppRolePermissions_Permissions FOREIGN KEY (PermissionId) REFERENCES dbo.AppPermissions(PermissionId) ON DELETE CASCADE,
     CONSTRAINT UQ_AppRolePermissions_RolePermission UNIQUE (RoleId, PermissionId)
@@ -114,8 +110,7 @@ CREATE TABLE dbo.SecurityAuditLogs (
     EventData NVARCHAR(MAX) NULL,
     ActorUserId INT NULL,
     TargetUserId INT NULL,
-    IsActive BIT NOT NULL DEFAULT 1,
-    CreatedOn DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
+    Timestamp DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
     CONSTRAINT FK_SecurityAuditLogs_ActorUser FOREIGN KEY (ActorUserId) REFERENCES dbo.AppUsers(UserId) ON DELETE NO ACTION,
     CONSTRAINT FK_SecurityAuditLogs_TargetUser FOREIGN KEY (TargetUserId) REFERENCES dbo.AppUsers(UserId) ON DELETE NO ACTION
 );
@@ -195,7 +190,7 @@ GO
 CREATE TABLE dbo.TaxTypes (
     TaxTypeId BIGINT IDENTITY(1,1) PRIMARY KEY,
     TaxTypeCode NVARCHAR(50) NOT NULL UNIQUE,
-    TaxTypeName NVARCHAR(100) NOT NULL,
+    TaxTypeName NVARCHAR(200) NOT NULL,
     Status NVARCHAR(20) NOT NULL DEFAULT 'Active',
     CreatedOn DATETIME2 NOT NULL DEFAULT GETUTCDATE(),
     CreatedBy NVARCHAR(100) NULL,
@@ -304,15 +299,12 @@ CREATE INDEX IX_TaxTypes_TaxTypeCode ON dbo.TaxTypes(TaxTypeCode);
 CREATE INDEX IX_TaxTypes_Status ON dbo.TaxTypes(Status);
 
 CREATE INDEX IX_ProductMaster_HontisProductCode ON dbo.ProductMaster(HontisProductCode);
-CREATE INDEX IX_ProductMaster_ProductName ON dbo.ProductMaster(ProductName);
 CREATE INDEX IX_ProductMaster_LifecycleStatus ON dbo.ProductMaster(LifecycleStatus);
 CREATE INDEX IX_ProductMaster_CategoryCode ON dbo.ProductMaster(CategoryCode);
 CREATE INDEX IX_ProductMaster_ManufacturerCode ON dbo.ProductMaster(ManufacturerCode);
-CREATE INDEX IX_ProductMaster_SupplierCode ON dbo.ProductMaster(SupplierCode);
-CREATE INDEX IX_ProductMaster_DosageFormCode ON dbo.ProductMaster(DosageFormCode);
-CREATE INDEX IX_ProductMaster_PrimaryMoleculeCode ON dbo.ProductMaster(PrimaryMoleculeCode);
 
-CREATE INDEX IX_ProductPriceHistory_ProductCode ON dbo.ProductPriceHistory(HontisProductCode);
+CREATE INDEX IX_ProductPriceHistory_HontisProductCode ON dbo.ProductPriceHistory(HontisProductCode);
+CREATE INDEX IX_ProductPriceHistory_SkuPriceCode ON dbo.ProductPriceHistory(SkuPriceCode);
 CREATE INDEX IX_ProductPriceHistory_EffectiveFrom ON dbo.ProductPriceHistory(EffectiveFrom);
 GO
 
@@ -438,37 +430,20 @@ GO
 INSERT INTO dbo.Molecules (MoleculeCode, MoleculeName, Status, CreatedBy) VALUES
 ('MOL-IVYLEAF', 'Ivy Leaf Extract', 'Active', 'system'),
 ('MOL-PARACETAMOL', 'Paracetamol', 'Active', 'system'),
-('MOL-IBUPROFEN', 'Ibuprofen', 'Active', 'system');
+('MOL-IBUPROFEN', 'Ibuprofen', 'Active', 'system'),
+('MOL-AMOXICILLIN', 'Amoxicillin', 'Active', 'system');
 GO
 
 -- Insert Tax Types
 INSERT INTO dbo.TaxTypes (TaxTypeCode, TaxTypeName, Status, CreatedBy) VALUES
 ('PERCENT', 'Percentage', 'Active', 'system'),
-('PER_UNIT', 'Per Unit', 'Active', 'system');
+('PER_UNIT', 'Per Unit (Fixed)', 'Active', 'system');
 GO
 
--- Insert Product Master
-INSERT INTO dbo.ProductMaster (
-    HontisProductCode, ProductName, BrandName, DosageFormCode,
-    CategoryCode, ManufacturerCode, SupplierCode, PrimaryMoleculeCode,
-    SalesTaxTypeCode, SalesTaxValue, AdvIncomeTaxTypeCode, AdvIncomeTaxValue,
-    MrpCurrent, TradePriceCurrent, DistributionPriceCurrent, ProductPriceCurrent,
-    PriceEffectiveFrom, LifecycleStatus, CurrentSkuPriceCode, CreatedBy
-) VALUES
-(
-    'HTS-KOFF-120', 'Kuff-Off Syrup', 'Kuff-Off', 'DF-SYR',
-    'CAT-001', 'MFG-001', 'SUP-001', 'MOL-IVYLEAF',
-    'PERCENT', 7.50, 'PERCENT', 1.00,
-    250.00, 212.50, 61.50, 200.00,
-    '2025-01-01', 'Active', 'INIT-2025-01', 'system'
-),
-(
-    'HTS-PARA-500', 'Panadol Extra 500mg Tablet', 'Panadol', 'DF-TAB',
-    'CAT-001', 'MFG-002', 'SUP-002', 'MOL-PARACETAMOL',
-    'PERCENT', 17.00, 'PERCENT', 1.00,
-    120.00, 96.00, 84.00, 72.00,
-    '2025-01-01', 'Active', 'INIT-2025-01', 'system'
-);
+-- Insert Sample Products
+INSERT INTO dbo.ProductMaster (HontisProductCode, ProductName, BrandName, DosageFormCode, CategoryCode, ManufacturerCode, SupplierCode, PrimaryMoleculeCode, SalesTaxTypeCode, SalesTaxValue, AdvIncomeTaxTypeCode, AdvIncomeTaxValue, MrpCurrent, TradePriceCurrent, DistributionPriceCurrent, ProductPriceCurrent, PriceEffectiveFrom, LifecycleStatus, CurrentSkuPriceCode, CreatedBy) VALUES
+('HTS-KOFF-120', 'Kuff-Off Syrup 120ml', 'Kuff-Off', 'DF-SYR', 'CAT-001', 'MFG-001', 'SUP-001', 'MOL-IVYLEAF', 'PERCENT', 17.0, 'PERCENT', 1.0, 350.00, 280.00, 245.00, 210.00, GETUTCDATE(), 'Active', 'INIT-2025-01', 'system'),
+('HTS-PARA-500', 'Panadol Extra 500mg Tablet', 'Panadol', 'DF-TAB', 'CAT-001', 'MFG-002', 'SUP-002', 'MOL-PARACETAMOL', 'PERCENT', 17.0, NULL, 0, 120.00, 96.00, 84.00, 72.00, GETUTCDATE(), 'Active', 'INIT-2025-01', 'system');
 GO
 
 -- Insert Initial Price History (4 rows per product)
@@ -504,7 +479,7 @@ PRINT 'Dosage Forms: ' + CAST((SELECT COUNT(*) FROM dbo.DosageForms) AS NVARCHAR
 PRINT 'Molecules: ' + CAST((SELECT COUNT(*) FROM dbo.Molecules) AS NVARCHAR(10));
 PRINT 'Tax Types: ' + CAST((SELECT COUNT(*) FROM dbo.TaxTypes) AS NVARCHAR(10));
 PRINT 'Products: ' + CAST((SELECT COUNT(*) FROM dbo.ProductMaster) AS NVARCHAR(10));
-PRINT 'Product Price History: ' + CAST((SELECT COUNT(*) FROM dbo.ProductPriceHistory) AS NVARCHAR(10));
+PRINT 'Price History: ' + CAST((SELECT COUNT(*) FROM dbo.ProductPriceHistory) AS NVARCHAR(10));
 PRINT '';
 PRINT 'Default Admin Credentials:';
 PRINT 'Username: admin';

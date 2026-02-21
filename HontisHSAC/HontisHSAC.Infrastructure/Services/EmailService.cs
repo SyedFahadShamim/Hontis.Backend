@@ -6,6 +6,7 @@ using MailKit;
 using MailKit.Net.Imap;
 using MailKit.Net.Smtp;
 using MailKit.Search;
+using MailKit.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using MimeKit;
@@ -31,12 +32,52 @@ public class EmailService : IEmailService
     private string SmtpHost => _configuration["Email:SmtpHost"] ?? "smtpout.secureserver.net";
     private int SmtpPort => int.TryParse(_configuration["Email:SmtpPort"], out var p) ? p : 465;
 
+    //private async Task<ImapClient> ConnectImapAsync()
+    //{
+    //    try
+    //    {
+    //        var client = new ImapClient();
+    //        await client.ConnectAsync(ImapHost, ImapPort, true);
+    //        await client.AuthenticateAsync(EmailAddress, EmailPassword);
+    //        return client;
+    //    }
+    //    catch (Exception)
+    //    {
+    //        throw;
+    //    }
+    //}
     private async Task<ImapClient> ConnectImapAsync()
     {
-        var client = new ImapClient();
-        await client.ConnectAsync(ImapHost, ImapPort, true);
-        await client.AuthenticateAsync(EmailAddress, EmailPassword);
-        return client;
+        try
+        {
+            var client = new ImapClient();
+
+            // GoDaddy ke SSL cert issues ke liye
+            client.ServerCertificateValidationCallback = (s, c, h, e) => true;
+
+            await client.ConnectAsync(
+                ImapHost,               // imap.secureserver.net
+                ImapPort,               // 993
+                SecureSocketOptions.SslOnConnect
+            );
+
+            // VERY IMPORTANT for GoDaddy
+            //client.AuthenticationMechanisms.Remove("XOAUTH2");
+
+            Console.WriteLine(string.Join(",", client.AuthenticationMechanisms));
+
+            await client.AuthenticateAsync(
+                EmailAddress,           // info@hontispharma.com
+                EmailPassword
+            );
+
+            return client;
+        }
+        catch (Exception)
+        {
+
+            throw;
+        }
     }
 
     public async Task<List<EmailFolderDto>> GetFoldersAsync()

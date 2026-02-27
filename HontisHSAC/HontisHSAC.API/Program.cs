@@ -26,6 +26,7 @@ builder.Services.AddScoped<IDosageFormService, DosageFormService>();
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IDoctorService, DoctorService>();
 builder.Services.AddScoped<ILookupService, LookupService>();
+builder.Services.AddScoped<IAttributionRuleService, AttributionRuleService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

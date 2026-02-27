@@ -57,4 +57,52 @@ public class LookupsController : ControllerBase
         var result = await _lookupService.GetGeoBricksAsync(cityCode);
         return Ok(result);
     }
+
+    [HttpGet("rule-levels")]
+    [RequirePermission("MASTER_DOCTOR_VIEW")]
+    public async Task<ActionResult<List<RuleLevelLookupResponse>>> GetRuleLevels()
+    {
+        var result = await _lookupService.GetRuleLevelsAsync();
+        return Ok(result);
+    }
+
+    [HttpGet("allocation-types")]
+    [RequirePermission("MASTER_DOCTOR_VIEW")]
+    public async Task<ActionResult<List<AllocationTypeLookupResponse>>> GetAllocationTypes()
+    {
+        var result = await _lookupService.GetAllocationTypesAsync();
+        return Ok(result);
+    }
+
+    [HttpGet("rule-statuses")]
+    [RequirePermission("MASTER_DOCTOR_VIEW")]
+    public async Task<ActionResult<List<RuleStatusLookupResponse>>> GetRuleStatuses()
+    {
+        var result = await _lookupService.GetRuleStatusesAsync();
+        return Ok(result);
+    }
+
+    [HttpGet("price-types")]
+    [RequirePermission("MASTER_DOCTOR_VIEW")]
+    public async Task<ActionResult<List<PriceTypeLookupResponse>>> GetPriceTypes()
+    {
+        var result = await _lookupService.GetPriceTypesAsync();
+        return Ok(result);
+    }
+
+    [HttpGet("clinic-types")]
+    [RequirePermission("MASTER_DOCTOR_VIEW")]
+    public async Task<ActionResult<List<ClinicTypeLookupResponse>>> GetClinicTypes()
+    {
+        var result = await _lookupService.GetClinicTypesAsync();
+        return Ok(result);
+    }
+
+    [HttpGet("tax-types-lookup")]
+    [RequirePermission("MASTER_DOCTOR_VIEW")]
+    public async Task<ActionResult<List<TaxTypeLookupResponse>>> GetTaxTypeLookups()
+    {
+        var result = await _lookupService.GetTaxTypeLookupsAsync();
+        return Ok(result);
+    }
 }

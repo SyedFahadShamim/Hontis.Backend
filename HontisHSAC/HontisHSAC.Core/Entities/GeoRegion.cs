@@ -2,7 +2,6 @@ namespace HontisHSAC.Core.Entities;
 
 public class GeoRegion
 {
-    public long RegionId { get; set; }
     public string RegionCode { get; set; } = string.Empty;
     public string RegionName { get; set; } = string.Empty;
     public string? Country { get; set; }

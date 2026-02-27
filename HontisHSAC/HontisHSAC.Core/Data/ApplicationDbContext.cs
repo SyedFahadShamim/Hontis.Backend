@@ -29,6 +29,14 @@ public class ApplicationDbContext : DbContext
     public DbSet<GeoCity> GeoCities { get; set; }
     public DbSet<GeoBrick> GeoBricks { get; set; }
     public DbSet<DoctorMaster> Doctors { get; set; }
+    public DbSet<RuleLevel> RuleLevels { get; set; }
+    public DbSet<AllocationType> AllocationTypes { get; set; }
+    public DbSet<RuleStatus> RuleStatuses { get; set; }
+    public DbSet<ClinicType> ClinicTypes { get; set; }
+    public DbSet<PriceType> PriceTypes { get; set; }
+    public DbSet<TaxTypeLookup> TaxTypeLookups { get; set; }
+    public DbSet<DoctorAttributionRule> DoctorAttributionRules { get; set; }
+    public DbSet<DoctorAttributionAllocation> DoctorAttributionAllocations { get; set; }
     public DbSet<EmailAccount> EmailAccounts { get; set; }
     public DbSet<EmailDraft> EmailDrafts { get; set; }
     public DbSet<EmailSentLog> EmailSentLogs { get; set; }
@@ -338,12 +346,11 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Speciality>(entity =>
         {
             entity.ToTable("Speciality");
-            entity.HasKey(e => e.SpecialityId);
-            entity.HasIndex(e => e.SpecialityCode).IsUnique();
-            entity.Property(e => e.SpecialityCode).IsRequired().HasMaxLength(50);
-            entity.Property(e => e.SpecialityName).IsRequired().HasMaxLength(200);
+            entity.HasKey(e => e.SpecialityCode);
+            entity.Property(e => e.SpecialityCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.SpecialityName).IsRequired().HasMaxLength(150);
             entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
-            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
             entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
@@ -352,12 +359,11 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<DoctorStatus>(entity =>
         {
             entity.ToTable("DoctorStatus");
-            entity.HasKey(e => e.DoctorStatusId);
-            entity.HasIndex(e => e.DoctorStatusCode).IsUnique();
-            entity.Property(e => e.DoctorStatusCode).IsRequired().HasMaxLength(50);
-            entity.Property(e => e.DoctorStatusName).IsRequired().HasMaxLength(200);
+            entity.HasKey(e => e.DoctorStatusCode);
+            entity.Property(e => e.DoctorStatusCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.DoctorStatusName).IsRequired().HasMaxLength(150);
             entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
-            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
             entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
@@ -366,13 +372,12 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<GeoRegion>(entity =>
         {
             entity.ToTable("GeoRegion");
-            entity.HasKey(e => e.RegionId);
-            entity.HasIndex(e => e.RegionCode).IsUnique();
-            entity.Property(e => e.RegionCode).IsRequired().HasMaxLength(50);
-            entity.Property(e => e.RegionName).IsRequired().HasMaxLength(200);
+            entity.HasKey(e => e.RegionCode);
+            entity.Property(e => e.RegionCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.RegionName).IsRequired().HasMaxLength(150);
             entity.Property(e => e.Country).HasMaxLength(100);
             entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
-            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
             entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
@@ -387,13 +392,12 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<GeoCity>(entity =>
         {
             entity.ToTable("GeoCity");
-            entity.HasKey(e => e.CityId);
-            entity.HasIndex(e => e.CityCode).IsUnique();
-            entity.Property(e => e.CityCode).IsRequired().HasMaxLength(50);
-            entity.Property(e => e.CityName).IsRequired().HasMaxLength(200);
-            entity.Property(e => e.RegionCode).HasMaxLength(50);
+            entity.HasKey(e => e.CityCode);
+            entity.Property(e => e.CityCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.CityName).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.RegionCode).HasMaxLength(30);
             entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
-            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
             entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
@@ -408,13 +412,12 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<GeoBrick>(entity =>
         {
             entity.ToTable("GeoBrick");
-            entity.HasKey(e => e.BrickId);
-            entity.HasIndex(e => e.BrickCode).IsUnique();
-            entity.Property(e => e.BrickCode).IsRequired().HasMaxLength(50);
-            entity.Property(e => e.BrickName).IsRequired().HasMaxLength(200);
-            entity.Property(e => e.CityCode).HasMaxLength(50);
+            entity.HasKey(e => e.BrickCode);
+            entity.Property(e => e.BrickCode).IsRequired().HasMaxLength(40);
+            entity.Property(e => e.BrickName).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.CityCode).HasMaxLength(30);
             entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
-            entity.Property(e => e.SortOrder).IsRequired().HasDefaultValue(0);
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
             entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
             entity.Property(e => e.CreatedBy).HasMaxLength(100);
             entity.Property(e => e.UpdatedBy).HasMaxLength(100);
@@ -424,6 +427,188 @@ public class ApplicationDbContext : DbContext
                 .HasForeignKey(e => e.CityCode)
                 .HasPrincipalKey(e => e.CityCode)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<RuleLevel>(entity =>
+        {
+            entity.ToTable("RuleLevel");
+            entity.HasKey(e => e.RuleLevelCode);
+            entity.Property(e => e.RuleLevelCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.RuleLevelName).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<AllocationType>(entity =>
+        {
+            entity.ToTable("AllocationType");
+            entity.HasKey(e => e.AllocationTypeCode);
+            entity.Property(e => e.AllocationTypeCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.AllocationTypeName).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.Notes).HasMaxLength(300);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<RuleStatus>(entity =>
+        {
+            entity.ToTable("RuleStatus");
+            entity.HasKey(e => e.RuleStatusCode);
+            entity.Property(e => e.RuleStatusCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.RuleStatusName).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<ClinicType>(entity =>
+        {
+            entity.ToTable("ClinicType");
+            entity.HasKey(e => e.ClinicTypeCode);
+            entity.Property(e => e.ClinicTypeCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.ClinicTypeName).IsRequired().HasMaxLength(150);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<PriceType>(entity =>
+        {
+            entity.ToTable("PriceType");
+            entity.HasKey(e => e.PriceTypeCode);
+            entity.Property(e => e.PriceTypeCode).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.PriceTypeName).IsRequired().HasMaxLength(120);
+            entity.Property(e => e.Notes).HasMaxLength(300);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<TaxTypeLookup>(entity =>
+        {
+            entity.ToTable("TaxType");
+            entity.HasKey(e => e.TaxTypeCode);
+            entity.Property(e => e.TaxTypeCode).IsRequired().HasMaxLength(20);
+            entity.Property(e => e.TaxTypeName).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Status).IsRequired().HasMaxLength(20).HasDefaultValue("Active");
+            entity.Property(e => e.SortOrder).HasDefaultValue(0);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+        });
+
+        modelBuilder.Entity<DoctorAttributionRule>(entity =>
+        {
+            entity.ToTable("DoctorAttributionRule");
+            entity.HasKey(e => e.RuleId);
+            entity.HasIndex(e => e.RuleCode).IsUnique();
+            entity.Property(e => e.RuleCode).IsRequired().HasMaxLength(60);
+            entity.Property(e => e.RuleName).IsRequired().HasMaxLength(200);
+            entity.Property(e => e.RuleLevelCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.AllocationTypeCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.RuleStatusCode).IsRequired().HasMaxLength(30);
+            entity.Property(e => e.DcCode).HasMaxLength(30);
+            entity.Property(e => e.CustomerCode).HasMaxLength(80);
+            entity.Property(e => e.BrickCode).HasMaxLength(40);
+            entity.Property(e => e.CityCode).HasMaxLength(30);
+            entity.Property(e => e.RegionCode).HasMaxLength(30);
+            entity.Property(e => e.HontisProductCode).HasMaxLength(50);
+            entity.Property(e => e.PercentPolicyCode).HasMaxLength(30);
+            entity.Property(e => e.EffectiveFrom).IsRequired();
+            entity.Property(e => e.Priority).IsRequired().HasDefaultValue(100);
+            entity.Property(e => e.ApprovedBy).HasMaxLength(100);
+            entity.Property(e => e.Notes).HasMaxLength(500);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+
+            entity.HasOne(e => e.RuleLevel)
+                .WithMany()
+                .HasForeignKey(e => e.RuleLevelCode)
+                .HasPrincipalKey(e => e.RuleLevelCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.AllocationType)
+                .WithMany()
+                .HasForeignKey(e => e.AllocationTypeCode)
+                .HasPrincipalKey(e => e.AllocationTypeCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.RuleStatus)
+                .WithMany()
+                .HasForeignKey(e => e.RuleStatusCode)
+                .HasPrincipalKey(e => e.RuleStatusCode)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(e => e.Brick)
+                .WithMany()
+                .HasForeignKey(e => e.BrickCode)
+                .HasPrincipalKey(e => e.BrickCode)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.City)
+                .WithMany()
+                .HasForeignKey(e => e.CityCode)
+                .HasPrincipalKey(e => e.CityCode)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasOne(e => e.Region)
+                .WithMany()
+                .HasForeignKey(e => e.RegionCode)
+                .HasPrincipalKey(e => e.RegionCode)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            entity.HasCheckConstraint(
+                "CK_DoctorAttributionRule_LevelScope",
+                "(RuleLevelCode = 'RL-STORE' AND DcCode IS NOT NULL AND CustomerCode IS NOT NULL AND BrickCode IS NULL AND CityCode IS NULL AND RegionCode IS NULL) " +
+                "OR (RuleLevelCode = 'RL-BRICK' AND BrickCode IS NOT NULL AND DcCode IS NULL AND CustomerCode IS NULL AND CityCode IS NULL AND RegionCode IS NULL) " +
+                "OR (RuleLevelCode = 'RL-CITY' AND CityCode IS NOT NULL AND DcCode IS NULL AND CustomerCode IS NULL AND BrickCode IS NULL AND RegionCode IS NULL) " +
+                "OR (RuleLevelCode = 'RL-REGION' AND RegionCode IS NOT NULL AND DcCode IS NULL AND CustomerCode IS NULL AND BrickCode IS NULL AND CityCode IS NULL)"
+            );
+
+            entity.HasCheckConstraint(
+                "CK_DoctorAttributionRule_EffectiveDates",
+                "(EffectiveTo IS NULL OR EffectiveTo >= EffectiveFrom)"
+            );
+
+            entity.HasCheckConstraint(
+                "CK_DoctorAttributionRule_ProductScope",
+                "(AppliesToAllProducts = 1 AND HontisProductCode IS NULL) OR (AppliesToAllProducts = 0 AND HontisProductCode IS NOT NULL)"
+            );
+
+            entity.HasCheckConstraint(
+                "CK_DoctorAttributionRule_PercentPolicy",
+                "(AllocationTypeCode = 'AT-PCT' AND PercentPolicyCode IS NOT NULL) OR (AllocationTypeCode <> 'AT-PCT' AND PercentPolicyCode IS NULL)"
+            );
+        });
+
+        modelBuilder.Entity<DoctorAttributionAllocation>(entity =>
+        {
+            entity.ToTable("DoctorAttributionAllocation");
+            entity.HasKey(e => e.AllocationId);
+            entity.Property(e => e.AllocationPercent).HasColumnType("decimal(5,2)");
+            entity.Property(e => e.Notes).HasMaxLength(300);
+            entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
+            entity.Property(e => e.CreatedOn).IsRequired().HasDefaultValueSql("GETUTCDATE()");
+            entity.Property(e => e.CreatedBy).HasMaxLength(100);
+            entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+
+            entity.HasIndex(e => new { e.RuleId, e.DoctorId }).IsUnique();
+
+            entity.HasCheckConstraint(
+                "CK_DoctorAttributionAllocation_Percent",
+                "(AllocationPercent IS NULL OR (AllocationPercent > 0 AND AllocationPercent <= 100))"
+            );
+
+            entity.HasOne(e => e.Rule)
+                .WithMany(e => e.Allocations)
+                .HasForeignKey(e => e.RuleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(e => e.Doctor)
+                .WithMany()
+                .HasForeignKey(e => e.DoctorId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<EmailAccount>(entity =>

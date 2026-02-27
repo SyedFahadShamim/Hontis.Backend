@@ -2,7 +2,6 @@ namespace HontisHSAC.Core.Entities;
 
 public class GeoCity
 {
-    public long CityId { get; set; }
     public string CityCode { get; set; } = string.Empty;
     public string CityName { get; set; } = string.Empty;
     public string? RegionCode { get; set; }

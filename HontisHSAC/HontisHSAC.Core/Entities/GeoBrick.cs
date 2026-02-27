@@ -2,7 +2,6 @@ namespace HontisHSAC.Core.Entities;
 
 public class GeoBrick
 {
-    public long BrickId { get; set; }
     public string BrickCode { get; set; } = string.Empty;
     public string BrickName { get; set; } = string.Empty;
     public string? CityCode { get; set; }

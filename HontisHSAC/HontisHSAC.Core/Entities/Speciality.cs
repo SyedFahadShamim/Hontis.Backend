@@ -2,7 +2,6 @@ namespace HontisHSAC.Core.Entities;
 
 public class Speciality
 {
-    public long SpecialityId { get; set; }
     public string SpecialityCode { get; set; } = string.Empty;
     public string SpecialityName { get; set; } = string.Empty;
     public string Status { get; set; } = "Active";
